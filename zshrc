@@ -221,7 +221,7 @@ fi
 
 # zsh vim bindings
 # set -o vi
-# set -o emacs
+set -o emacs
 
 if [[ -n "$INSIDE_EMACS" ]]; then
   function e () {
