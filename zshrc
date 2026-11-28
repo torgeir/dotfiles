@@ -265,6 +265,22 @@ then
     zoxide add "$(pwd)" >/dev/null &!
   }
   add-zsh-hook chpwd my_chpwd_hook
+
+  # expose the last command line to tmux, shown in pane-border-format
+  if [[ -n $TMUX ]]; then
+    _tmux_last_cmd_hook () {
+      tmux set -p @last_cmd "${1%%$'\n'*}" &!
+    }
+    add-zsh-hook preexec _tmux_last_cmd_hook
+
+    # ctrl-l also clears the last command from the pane heading
+    _tmux_clear_screen () {
+      tmux set -pu @last_cmd &!
+      zle clear-screen
+    }
+    zle -N _tmux_clear_screen
+    bindkey '^L' _tmux_clear_screen
+  fi
 fi
 
 PROMPT_COMMAND='echo -ne "\033]2;$(whoami)@$(hostname)\033\\"'
