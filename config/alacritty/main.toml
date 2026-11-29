@@ -67,41 +67,26 @@ chars = "\u001B[27;6;9~"
 key = "Tab"
 mods = "Shift|Control"
 
+# alt+super+arrows, picked up by tmux user-keys[0-3] to move between panes
 [[keyboard.bindings]]
-# make work with tmux user-keys[0] binding
 chars = "\u001B[1;11D"
 key = "Left"
 mods = "Alt|Super"
 
 [[keyboard.bindings]]
-# make work with tmux user-keys[1] binding
 chars = "\u001B[1;11B"
 key = "Down"
 mods = "Alt|Super"
 
 [[keyboard.bindings]]
-# make work with tmux user-keys[2] binding
 chars = "\u001B[1;11A"
 key = "Up"
 mods = "Alt|Super"
 
 [[keyboard.bindings]]
-# make work with tmux user-keys[3] binding
 chars = "\u001B[1;11C"
 key = "Right"
 mods = "Alt|Super"
-
-[[keyboard.bindings]]
-# make work with tmux user-keys[4] binding
-chars = "\u001B[1;5D"
-key = "Left"
-mods = "Control"
-
-[[keyboard.bindings]]
-# make work with tmux user-keys[5] binding
-chars = "\u001B[1;5C"
-key = "Right"
-mods = "Control"
 
 [[keyboard.bindings]]
 # fix m-a, run keep cmd
