@@ -50,6 +50,13 @@ bindkey '^H' describe-key-briefly
 bindkey "^[^[[A" cd_parent
 bindkey "^[^[[B" cd_undo
 
+# alt-<left|right> moves by word, alt-<up|down> goes up and back down dirs
+# tmux sends alt-arrows as xterm modifier sequences, ;3 is alt
+bindkey '^[[1;3D' backward-word
+bindkey '^[[1;3C' forward-word
+bindkey '^[[1;3A' cd_parent
+bindkey '^[[1;3B' cd_undo
+
 # gpg
 function gpg_sign_something_to_check_cached_key_presens() {
   # alternatively,
