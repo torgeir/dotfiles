@@ -14,6 +14,10 @@ if [ ! -d zsh-history-substring-search ]; then
   git clone https://github.com/zsh-users/zsh-history-substring-search
 fi
 
+if [ ! -d fzf-tab ]; then
+  git clone https://github.com/Aloxaf/fzf-tab
+fi
+
 if [ ! -d gradle-completion ]; then
   git clone https://github.com/gradle/gradle-completion
 fi

@@ -29,38 +29,17 @@ umask $DEFAULT_UMASK
 # linux likes this.
 export GPG_TTY=$(tty)
 
-# load zsh plugins
-for plug in \
-  $HOME/.local/state/zsh/zsh-autosuggestions/zsh-autosuggestions.zsh \
-  $HOME/.local/state/zsh/zsh-history-substring-search/zsh-history-substring-search.zsh \
-  $HOME/.local/state/zsh/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh;
-do
-  if [[ -f $plug ]]; then
-    #echo "Loading plugin $plug"
-    source $plug
-  fi
-done
-
+# fzf keybinds (c-t, m-c, c-r) and ** completion
+# fzf-tab is loaded after these, after compinit, so it takes over <tab>
 folder=$(fzf-share 2> /dev/null)
 if [ -d "$folder" ]; then
    source "$folder"/completion.zsh
    source "$folder"/key-bindings.zsh
 fi
 
-if [[ -f $HOME/.zsh/zsh-history-substring-search/zsh-history-substring-search.zsh ]]; then
-  # debug these codes with cat -v
-  bindkey "^[p" history-substring-search-up
-  bindkey "^[n" history-substring-search-down
-fi
-
-export ZSH_AUTOSUGGEST_STRATEGY=(history completion)
-if [[ -f $HOME/.zsh/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; then
-  # toggle off with <s-tab> - no, s-tab to complete backwards is useful
-  bindkey "^T" autosuggest-toggle
-
-  # no good: bindkey "^I" autosuggest-accept _files
-  # tab is a bad idea, it prevents triggering complete of directories
-  # you should learn to use right arrow or c-e instead
+# enable homebrew fzf keybinds, c-t etc
+if [[ -f "/opt/homebrew/bin/fzf" ]]; then
+  source <(fzf --zsh)
 fi
 
 # e.g. C-o describe-key-briefly <ret>
@@ -91,7 +70,7 @@ function gpg_cache_test() {
 }
 
 # gradle autocomplete
-fpath=($HOME/.zsh/gradle-completion $fpath)
+fpath=($HOME/.local/state/zsh/gradle-completion $fpath)
 
 # register autoloads
 fpath=($HOME/.zsh/autoloads $fpath)
@@ -111,16 +90,28 @@ fi
 # https://thevaluable.dev/zsh-completion-guide-examples/
 # find new executables in $PATH automatically
 zstyle ':completion:*' rehash true
-zstyle ':completion:*' menu select
+# fzf-tab replaces the completion menu
+zstyle ':completion:*' menu no
 zstyle ':completion:*' file-list all
 zstyle ':completion:*' group-name ''
 
 # cd fuzzy
 zstyle ':completion:*' matcher-list '' '' 'm:{[:lower:]}={[:upper:]} m:{[:lower:][:upper:]}={[:upper:][:lower:]} r:|[._-]=** r:|=** l:|=*'
 
-zstyle ':completion:*:options' list-colors '=^(-- *)=34'
-zstyle ':completion:*:*:*:*:descriptions' format '%F{green}-- %d --%f'
+# colored files in completion lists
+zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
+# fzf-tab ignores escape sequences here, plain text enables group headers
+zstyle ':completion:*:descriptions' format '[%d]'
 zstyle ':completion:*:warnings' format ' %F{red}-- no matches found --%f'
+
+# fzf-tab https://github.com/Aloxaf/fzf-tab
+# reuse FZF_DEFAULT_OPTS from ~/.fzfrc (c-j accept, colors, m-p/m-n preview scroll)
+zstyle ':fzf-tab:*' use-fzf-default-opts yes
+# switch completion groups with < and >
+zstyle ':fzf-tab:*' switch-group '<' '>'
+zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 -a --color=always --group-directories-first $realpath'
+# show as a popup inside tmux
+# zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup
 
 autoload -U select-word-style
 select-word-style bash
@@ -150,6 +141,47 @@ fi
   fi
   # Execute code in the background to not affect the current session
 } &!
+
+# load zsh plugins
+# fzf-tab must come after compinit, but before plugins that wrap widgets
+export ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+# fzf-tab wraps whatever <tab> is bound to when it loads. fzf's completion.zsh
+# already bound it to fzf-completion, which below falls back to fzf-tab: reset
+# it to plain completion first to avoid infinite recursion
+bindkey '^I' expand-or-complete
+for plug in \
+  $HOME/.local/state/zsh/fzf-tab/fzf-tab.plugin.zsh \
+  $HOME/.local/state/zsh/zsh-autosuggestions/zsh-autosuggestions.zsh \
+  $HOME/.local/state/zsh/zsh-history-substring-search/zsh-history-substring-search.zsh \
+  $HOME/.local/state/zsh/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh;
+do
+  if [[ -f $plug ]]; then
+    #echo "Loading plugin $plug"
+    source $plug
+  fi
+done
+
+# let fzf's <tab> handle **<tab> (and _fzf_complete_* functions, see ~/.fzfrc),
+# and fall back to fzf-tab for everything else
+if (( $+widgets[fzf-tab-complete] && $+widgets[fzf-completion] )); then
+  fzf_default_completion=fzf-tab-complete
+  bindkey '^I' fzf-completion
+fi
+
+if (( $+widgets[history-substring-search-up] )); then
+  # debug these codes with cat -v
+  bindkey "^[p" history-substring-search-up
+  bindkey "^[n" history-substring-search-down
+fi
+
+if (( $+widgets[autosuggest-toggle] )); then
+  # toggle off with <s-tab> - no, s-tab to complete backwards is useful
+  bindkey "^T" autosuggest-toggle
+
+  # no good: bindkey "^I" autosuggest-accept _files
+  # tab is a bad idea, it prevents triggering complete of directories
+  # you should learn to use right arrow or c-e instead
+fi
 
 # enable ctrl-x-e to edit command line
 autoload -U edit-command-line
@@ -336,11 +368,6 @@ function set_poshcontext() {
 # coreutils on path, gls etc.
 if [[ -z $HOMEBREW_PREFIX ]]; then
   export PATH="$HOMEBREW_PREFIX/opt/coreutils/libexec/gnubin:$PATH"
-fi
-
-# enable homebrew fzf keybinds, c-t etc
-if [[ -f "/opt/homebrew/bin/fzf" ]]; then
-  source <(fzf --zsh)
 fi
 
 if [[ -f "$HOME/.zshrc-extra" ]]; then
