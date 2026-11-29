@@ -1,6 +1,6 @@
 // tmux integration, same as the claude code hooks in claude/settings.json:
 // - sets @ai_busy on the pane while working, tmux.conf shows 󰔟 in the window tab
-// - sets @ai_wait while a permission prompt waits for you, tmux.conf shows 󰋗
+// - sets @ai_wait while a permission prompt waits for you, tmux.conf shows 
 // - rings the bell when done or waiting, so the window tab turns red
 import { spawnSync } from "node:child_process"
 import { Plugin } from "@opencode/plugin/tui"

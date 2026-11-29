@@ -1,5 +1,20 @@
 {
+  "extraKnownMarketplaces": {
+    "claude-plugins-official": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/claude-plugins-official"
+      }
+    }
+  },
+  "editorMode": "normal",
+  "effortLevel": "high",
   "model": "opus[1m]",
+  "skipAutoPermissionPrompt": true,
+  "syntaxHighlightingDisabled": false,
+  "theme": "dark",
+  "tui": "fullscreen",
+  "verbose": true,
   "hooks": {
     "Stop": [
       {
@@ -11,7 +26,7 @@
           },
           {
             "type": "command",
-            "command": "notify-send -a claude 'Claude Code' \"done in $(basename \"$CLAUDE_PROJECT_DIR\")\""
+            "command": "msg=\"done in $(basename \"$CLAUDE_PROJECT_DIR\")\"; if command -v notify-send >/dev/null; then notify-send -a claude 'Claude Code' \"$msg\"; else osascript -e \"display notification \\\"$msg\\\" with title \\\"Claude Code\\\"\"; fi; true"
           },
           {
             "type": "command",
@@ -64,10 +79,6 @@
         ]
       }
     ]
-  },
-  "effortLevel": "high",
-  "theme": "dark",
-  "editorMode": "normal",
-  "verbose": true,
-  "skipAutoPermissionPrompt": true
+  }
 }
+
