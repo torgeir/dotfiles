@@ -312,9 +312,19 @@ then
     }
     add-zsh-hook preexec _tmux_last_cmd_hook
 
-    # ctrl-l also clears the last command from the pane heading
+    # exit code of the last command in pane-border-format, and an osc 133
+    # prompt mark so copy mode can jump between prompts with [ and ].
+    # the mark must be in the prompt itself, zsh redraws the line after precmd
+    # output. runs after oh-my-posh's precmd, which sets a new PROMPT every time
+    _tmux_precmd_hook () {
+      tmux set -p @last_exit $? &!
+      [[ $PROMPT == $'%{\e]133;A'* ]] || PROMPT=$'%{\e]133;A\e\\%}'$PROMPT
+    }
+    add-zsh-hook precmd _tmux_precmd_hook
+
+    # ctrl-l also clears the last command and exit code from the pane heading
     _tmux_clear_screen () {
-      tmux set -pu @last_cmd &!
+      tmux set -pu @last_cmd \; set -pu @last_exit &!
       zle clear-screen
     }
     zle -N _tmux_clear_screen
