@@ -90,6 +90,14 @@ if [ "$TERM_PROGRAM" != "Apple_Terminal" ]; then
   if command -v oh-my-posh &> /dev/null
   then
     eval "$(oh-my-posh init zsh --config $HOME/.config/oh-my-posh/config.toml)"
+    # shell_integration puts an osc 133 prompt mark in the full prompt, but not in
+    # the transient one that redraws over it, which erases the mark tmux keeps.
+    # put a mark in front of the transient prompt too, so tmux can jump to it
+    functions[_omp_get_prompt_unmarked]=$functions[_omp_get_prompt]
+    _omp_get_prompt () {
+      _omp_get_prompt_unmarked "$@"
+      [[ $1 == transient ]] && print -r -- $'\nPS1=$\'%{\\e]133;A\\a%}\'$PS1'
+    }
   fi
 fi
 
@@ -312,13 +320,12 @@ then
     }
     add-zsh-hook preexec _tmux_last_cmd_hook
 
-    # exit code of the last command in pane-border-format, and an osc 133
-    # prompt mark so copy mode can jump between prompts with [ and ].
-    # the mark must be in the prompt itself, zsh redraws the line after precmd
-    # output. runs after oh-my-posh's precmd, which sets a new PROMPT every time
+    # exit code of the last command in pane-border-format. the osc 133 prompt
+    # marks for copy mode [ and ] come from oh-my-posh (shell_integration).
+    # @prompt_lines lets prefix C-y find the first line of a multi line prompt
     _tmux_precmd_hook () {
-      tmux set -p @last_exit $? &!
-      [[ $PROMPT == $'%{\e]133;A'* ]] || PROMPT=$'%{\e]133;A\e\\%}'$PROMPT
+      local exit=$? nl=${PROMPT//[^$'\n']/}
+      tmux set -p @last_exit $exit \; set -p @prompt_lines $(( ${#nl} + 1 )) &!
     }
     add-zsh-hook precmd _tmux_precmd_hook
 
