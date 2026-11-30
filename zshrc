@@ -85,12 +85,91 @@ for f in $(ls $HOME/.zsh/autoloads); do
   autoload $f
 done
 
-# prompt install
-if [ "$TERM_PROGRAM" != "Apple_Terminal" ]; then
-  if command -v oh-my-posh &> /dev/null
-  then
-    eval "$(oh-my-posh init zsh --config $HOME/.config/oh-my-posh/config.toml)"
-  fi
+# prompt, the old oh-my-posh one in plain zsh
+#
+#   ~/path/to/dir  branch                                    2.3s
+#   ❯ _                                              tooltip
+#
+# blue path, green branch, yellow execution time when over a second. ❯ turns
+# red after a failing command, ssh user@host and job count go in front of it.
+# a blank line separates the prompt from the output above. typing git, node, npm, java etc shows
+# versions or npm scripts to the right
+if [[ $TERM_PROGRAM != Apple_Terminal ]]; then
+  autoload -Uz add-zsh-hook add-zle-hook-widget
+  zmodload zsh/datetime
+
+  # osc 133 prompt start mark, tmux jumps between these in copy mode
+  _prompt_mark=
+  [[ -n $TMUX ]] && _prompt_mark=$'%{\e]133;A\e\\%}'
+  _prompt_first=1
+  PS2='%F{green}❯❯%f '
+
+  _prompt_preexec () { _prompt_start=$EPOCHREALTIME }
+  add-zsh-hook preexec _prompt_preexec
+
+  _prompt_precmd () {
+    local exit=$? LC_NUMERIC=C
+    local dir=${PWD/#$HOME/\~} ref took line2 nl=$'\n' br=$'\n'
+
+    ref=$(command git rev-parse --abbrev-ref HEAD 2>/dev/null)
+    if [[ $ref == HEAD ]]; then
+      ref=$'\uf417'$(command git rev-parse --short HEAD 2>/dev/null)
+    elif [[ -n $ref ]]; then
+      ref=$'\ue0a0 '${ref[1,25]}
+    fi
+
+    if [[ -n $_prompt_start ]]; then
+      local -i ms=$(( (EPOCHREALTIME - _prompt_start) * 1000 )) s
+      (( s = ms / 1000 ))
+      if (( s >= 3600 )); then took="$(( s / 3600 ))h $(( s % 3600 / 60 ))m $(( s % 60 ))s"
+      elif (( s >= 60 )); then took="$(( s / 60 ))m $(( s % 60 ))s"
+      elif (( ms >= 1000 )); then printf -v took '%.1fs' $(( ms / 1000.0 ))
+      fi
+      unset _prompt_start
+    fi
+
+    # first line, with the execution time right aligned when it fits
+    local plain="$dir${ref:+ $ref }"
+    local line1="%F{blue}${dir//\%/%%}%f"
+    [[ -n $ref ]] && line1+=" %F{green}${ref//\%/%%}%f "
+    local -i pad=$(( COLUMNS - 1 - ${(m)#plain} - ${#took} ))
+    [[ -n $took ]] && (( pad > 0 )) && line1+="${(l:pad:: :)}%F{yellow}$took%f"
+
+    [[ -n $SSH_CONNECTION ]] && line2+=$'%F{yellow}\ueba9 %n%F{#ff5555}@%F{yellow}%m%f '
+    (( ${#jobstates} )) && line2+="%F{red}${#jobstates}%f "
+    local arrow="%F{green}❯%f "
+    (( exit )) && arrow="%F{red}❯%f "
+
+    (( _prompt_first )) && nl= && _prompt_first=0
+    PROMPT="$_prompt_mark$nl$line1$br$line2$arrow"
+    RPROMPT=
+    _prompt_tip_cmd=
+    unset OMP_JAVA_VERSION OMP_NODE_VERSION OMP_NPM_VERSION
+    print -Pn '\e]2;zsh in %1~\a'
+  }
+  add-zsh-hook precmd _prompt_precmd
+
+  setopt transient_rprompt
+
+  # tooltips, looked up the first time the command is typed after each prompt
+  _prompt_tooltip () {
+    local -a words=(${(z)BUFFER})
+    local cmd=$words[1] tip=
+    [[ $cmd == $_prompt_tip_cmd ]] && return
+    _prompt_tip_cmd=$cmd
+    case $cmd in
+      java|javac|javap|gradle|gw|mvn|kotlin)
+        [[ -n $OMP_JAVA_VERSION ]] || prompt_t_java; tip=" $OMP_JAVA_VERSION" ;;
+      npm) prompt_t_npm; tip=" $OMP_NPM_SCRIPTS" ;;
+      node) [[ -n $OMP_NODE_VERSION ]] || prompt_t_node; tip=" $OMP_NODE_VERSION $OMP_NPM_VERSION" ;;
+      git) [[ -n $OMP_GIT_VERSION ]] || prompt_t_git; tip=$OMP_GIT_VERSION ;;
+    esac
+    [[ -z $tip && -z $RPROMPT ]] && return
+    RPROMPT=
+    [[ -n $tip ]] && RPROMPT="%F{#193549}${tip//\%/%%}%f"
+    zle .reset-prompt
+  }
+  add-zle-hook-widget line-pre-redraw _prompt_tooltip
 fi
 
 
@@ -312,9 +391,9 @@ then
     }
     add-zsh-hook preexec _tmux_last_cmd_hook
 
-    # exit code of the last command in pane-border-format. the osc 133 prompt
-    # marks for copy mode [ and ] come from oh-my-posh (shell_integration).
-    # @prompt_lines lets prefix C-y find the first line of a multi line prompt
+    # exit code of the last command in pane-border-format. the prompt has an
+    # osc 133 mark so copy mode can jump between prompts with [ and ], and
+    # @prompt_lines lets prefix C-y find the first line of the prompt
     _tmux_precmd_hook () {
       local exit=$? nl=${PROMPT//[^$'\n']/}
       (( exit > 128 )) && [[ -n ${signals[exit-127]} ]] && exit=${signals[exit-127]}
@@ -374,13 +453,6 @@ function prompt_t_git () {
   export OMP_GIT_VERSION=$(command -v git &>/dev/null && git --version | awk '{print $3}')
 }
 
-function set_poshcontext() {
-  prompt_t_node
-  prompt_t_npm
-  prompt_t_java
-  prompt_t_git
-  export OMP_JOB_COUNT=${#jobstates}
-}
 
 # coreutils on path, gls etc.
 if [[ -z $HOMEBREW_PREFIX ]]; then
