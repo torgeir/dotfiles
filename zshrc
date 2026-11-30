@@ -388,6 +388,7 @@ then
   if [[ -n $TMUX ]]; then
     _tmux_last_cmd_hook () {
       tmux set -p @last_cmd "${1%%$'\n'*}" &!
+      _tmux_ran=1
     }
     add-zsh-hook preexec _tmux_last_cmd_hook
 
@@ -397,7 +398,18 @@ then
     _tmux_precmd_hook () {
       local exit=$? nl=${PROMPT//[^$'\n']/}
       (( exit > 128 )) && [[ -n ${signals[exit-127]} ]] && exit=${signals[exit-127]}
-      tmux set -p @last_exit $exit \; set -p @prompt_lines $(( ${#nl} + 1 )) &!
+      # one exit code per prompt in @exits, - when nothing ran, so copy mode can
+      # show the exit code of the command under each prompt. appended, and the
+      # whole list sent only when it is trimmed
+      local e=${${_tmux_ran:+$exit}:--}
+      unset _tmux_ran
+      _tmux_exits+=($e)
+      local -a exits=(set -p -a @exits " $e")
+      if (( $#_tmux_exits > 1000 )); then
+        _tmux_exits=(${_tmux_exits[-500,-1]})
+        exits=(set -p @exits "$_tmux_exits")
+      fi
+      tmux set -p @last_exit $exit \; set -p @prompt_lines $(( ${#nl} + 1 )) \; $exits &!
     }
     add-zsh-hook precmd _tmux_precmd_hook
 
