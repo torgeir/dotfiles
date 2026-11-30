@@ -90,14 +90,6 @@ if [ "$TERM_PROGRAM" != "Apple_Terminal" ]; then
   if command -v oh-my-posh &> /dev/null
   then
     eval "$(oh-my-posh init zsh --config $HOME/.config/oh-my-posh/config.toml)"
-    # shell_integration puts an osc 133 prompt mark in the full prompt, but not in
-    # the transient one that redraws over it, which erases the mark tmux keeps.
-    # put a mark in front of the transient prompt too, so tmux can jump to it
-    functions[_omp_get_prompt_unmarked]=$functions[_omp_get_prompt]
-    _omp_get_prompt () {
-      _omp_get_prompt_unmarked "$@"
-      [[ $1 == transient ]] && print -r -- $'\nPS1=$\'%{\\e]133;A\\a%}\'$PS1'
-    }
   fi
 fi
 
