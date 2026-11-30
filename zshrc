@@ -317,6 +317,7 @@ then
     # @prompt_lines lets prefix C-y find the first line of a multi line prompt
     _tmux_precmd_hook () {
       local exit=$? nl=${PROMPT//[^$'\n']/}
+      (( exit > 128 )) && [[ -n ${signals[exit-127]} ]] && exit=${signals[exit-127]}
       tmux set -p @last_exit $exit \; set -p @prompt_lines $(( ${#nl} + 1 )) &!
     }
     add-zsh-hook precmd _tmux_precmd_hook
