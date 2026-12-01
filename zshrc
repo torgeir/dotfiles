@@ -190,6 +190,15 @@ zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
 zstyle ':completion:*:descriptions' format '[%d]'
 zstyle ':completion:*:warnings' format ' %F{red}-- no matches found --%f'
 
+# !shell aliases in ~/.gitconfig can't be expanded by _git, so complete them
+# like the command they wrap. _git calls _git-<subcommand> when it exists
+_git-co() { _git-checkout "$@" }
+_git-dft() { _git-diff "$@" }
+_git-dfp() { _git-diff "$@" }
+_git-lgp() { _git-log "$@" }
+_git-lgd() { _git-log "$@" }
+_git-mb() { _git-merge-base "$@" }
+
 # fzf-tab https://github.com/Aloxaf/fzf-tab
 # reuse FZF_DEFAULT_OPTS from ~/.fzfrc (c-j accept, colors, m-p/m-n preview scroll)
 zstyle ':fzf-tab:*' use-fzf-default-opts yes
