@@ -224,8 +224,8 @@ _git-mb() { _git-merge-base "$@" }
 # fzf-tab https://github.com/Aloxaf/fzf-tab
 # reuse FZF_DEFAULT_OPTS from ~/.fzfrc (c-j accept, colors, m-p/m-n preview scroll)
 zstyle ':fzf-tab:*' use-fzf-default-opts yes
-# switch completion groups with < and >
-zstyle ':fzf-tab:*' switch-group '<' '>'
+# switch completion groups with shift-left and shift-right, < and > stay typeable
+zstyle ':fzf-tab:*' switch-group 'shift-left' 'shift-right'
 zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 -a --color=always --group-directories-first $realpath'
 # show as a popup inside tmux
 # zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup
