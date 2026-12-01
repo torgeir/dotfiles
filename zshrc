@@ -292,8 +292,7 @@ if (( $+widgets[history-substring-search-up] )); then
 fi
 
 if (( $+widgets[autosuggest-toggle] )); then
-  # toggle off with <s-tab> - no, s-tab to complete backwards is useful
-  bindkey "^T" autosuggest-toggle
+  # ^T is fzf's file widget, bound above, so autosuggest-toggle is left unbound
 
   # no good: bindkey "^I" autosuggest-accept _files
   # tab is a bad idea, it prevents triggering complete of directories
