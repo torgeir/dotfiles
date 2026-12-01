@@ -87,10 +87,12 @@ done
 
 # prompt, the old oh-my-posh one in plain zsh
 #
-#   ~/path/to/dir  branch                                    2.3s
+#   ~/path/to/dir  branch +1 ·2 ?1 ↑2 ↓1                     2.3s
 #   ❯ _                                              tooltip
 #
-# blue path, green branch, yellow execution time when over a second. ❯ turns
+# blue path, green branch, git counts like the emacs git-repos-status:
+# +staged ·unstaged ?untracked ↑ahead ↓behind the upstream, only the
+# ones that aren't zero. yellow execution time when over a second. ❯ turns
 # red after a failing command, ssh user@host and job count go in front of it.
 # a blank line separates the prompt from the output above. typing git, node, npm, java etc shows
 # versions or npm scripts to the right
@@ -111,12 +113,32 @@ if [[ $TERM_PROGRAM != Apple_Terminal ]]; then
     local exit=$? LC_NUMERIC=C
     local dir=${PWD/#$HOME/\~} ref took line2 nl=$'\n' br=$'\n'
 
-    ref=$(command git rev-parse --abbrev-ref HEAD 2>/dev/null)
-    if [[ $ref == HEAD ]]; then
-      ref=$'\uf417'$(command git rev-parse --short HEAD 2>/dev/null)
+    # branch and counts from one git status: +staged, dot unstaged, ?untracked,
+    # up arrow ahead of and down arrow behind the upstream
+    local line oid st stc
+    local -a ab
+    local -i staged unstaged untracked ahead behind
+    for line in ${(f)"$(command git status --porcelain=v2 --branch 2>/dev/null)"}; do
+      case $line in
+        '# branch.oid '*) oid=${line#\# branch.oid } ;;
+        '# branch.head '*) ref=${line#\# branch.head } ;;
+        '# branch.ab '*) ab=(${=line#\# branch.ab }); ahead=${ab[1]#+}; behind=${ab[2]#-} ;;
+        [12]' '*) [[ ${line[3]} != . ]] && (( staged++ )); [[ ${line[4]} != . ]] && (( unstaged++ )) ;;
+        'u '*) (( unstaged++ )) ;;
+        '? '*) (( untracked++ )) ;;
+      esac
+    done
+    if [[ $ref == '(detached)' ]]; then
+      ref=$'\uf417'${oid[1,7]}
     elif [[ -n $ref ]]; then
       ref=$'\ue0a0 '${ref[1,25]}
     fi
+    local dot=$'\u00b7' up=$'\u2191' down=$'\u2193'
+    (( staged ))    && st+=" +$staged"         stc+=" %F{green}+$staged%f"
+    (( unstaged ))  && st+=" $dot$unstaged"    stc+=" %F{yellow}$dot$unstaged%f"
+    (( untracked )) && st+=" ?$untracked"      stc+=" %F{8}?$untracked%f"
+    (( ahead ))     && st+=" $up$ahead"        stc+=" %F{cyan}$up$ahead%f"
+    (( behind ))    && st+=" $down$behind"     stc+=" %F{red}$down$behind%f"
 
     if [[ -n $_prompt_start ]]; then
       local -i ms=$(( (EPOCHREALTIME - _prompt_start) * 1000 )) s
@@ -129,9 +151,9 @@ if [[ $TERM_PROGRAM != Apple_Terminal ]]; then
     fi
 
     # first line, with the execution time right aligned when it fits
-    local plain="$dir${ref:+ $ref }"
+    local plain="$dir${ref:+ $ref$st }"
     local line1="%F{blue}${dir//\%/%%}%f"
-    [[ -n $ref ]] && line1+=" %F{green}${ref//\%/%%}%f "
+    [[ -n $ref ]] && line1+=" %F{green}${ref//\%/%%}%f$stc "
     local -i pad=$(( COLUMNS - 1 - ${(m)#plain} - ${#took} ))
     [[ -n $took ]] && (( pad > 0 )) && line1+="${(l:pad:: :)}%F{yellow}$took%f"
 
