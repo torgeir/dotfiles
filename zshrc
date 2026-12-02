@@ -329,9 +329,11 @@ case $(uname) in
   Linux)
 
     # don't type the password on every git pull
-    # only add keys if theyre not already added
-    if [ -z "$(ssh-add -l)" ]; then
-      ssh-add
+    # only add keys if theyre not already added. ssh-add -l exits 1 when the
+    # agent has no keys, 2 when there is no agent, e.g. in docker-ai
+    if command -v ssh-add &> /dev/null; then
+      ssh-add -l &> /dev/null
+      (( $? == 1 )) && ssh-add
     fi
     ;;
 esac
