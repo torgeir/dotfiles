@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+docker ps -a | grep docker-ai | awk '{print $1}' | tr '\n' ' ' | cat | xargs -I _ sh -c "docker stop _ ; docker rm _"
