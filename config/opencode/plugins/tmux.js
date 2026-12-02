@@ -9,7 +9,8 @@ export default Plugin.define({
   id: "local.tmux",
   setup({ data, ui }) {
     const pane = process.env.TMUX_PANE
-    if (!pane) return
+    // opencode also loads this as a server plugin, which gets no ui
+    if (!pane || !ui?.router) return
 
     const busySessions = new Set()
     const waiting = new Set()
