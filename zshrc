@@ -501,6 +501,16 @@ if [[ -z $HOMEBREW_PREFIX ]]; then
   export PATH="$HOMEBREW_PREFIX/opt/coreutils/libexec/gnubin:$PATH"
 fi
 
+# git's own completion (#compdef git gitk), e.g. homebrew's, can shadow zsh's
+# _git, and it ignores the _git-<alias> functions. load zsh's own _git instead
+for f in $^fpath/_git(N); do
+  read -r l < $f
+  if [[ $l != '#compdef git gitk' ]]; then
+    unfunction _git 2>/dev/null; autoload -Uz $f; break
+  fi
+done
+unset f l
+
 if [[ -f "$HOME/.zshrc-extra" ]]; then
   source "$HOME/.zshrc-extra"
 fi
