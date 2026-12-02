@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# nothing that exists is replaced: home-manager may own these links, and in a
+# docker-ai container some folders are shared with the host. delete a file to
+# have it linked or copied again.
 for f in \
   ideavimrc \
   zsh \
@@ -12,13 +15,18 @@ for f in \
   screenrc \
   tmux.conf;
 do
-  echo installing $PWD/$f to ~/.$f
-  ln -sfn $PWD/$f $HOME/.$f
+  dst=$HOME/.$f
+  # -L too, a link to a path that doesn't exist here is still in the way
+  if [[ -e $dst || -L $dst ]]; then
+    echo "warning: $dst exists, not linking $f (delete it and run again to update)" >&2
+    continue
+  fi
+  echo linking $PWD/$f to $dst
+  # -n: if a linked dir shows up after the check, fail instead of linking into it
+  ln -sn "$PWD/$f" "$dst"
 done
 
-# single files, copied only when missing: the target folders also hold state that is
-# not in this repo, and docker-ai shares the host's ~/.claude with its containers, so
-# an existing file or link (even one pointing at a path only the host has) is kept
+# single files, copied: the target folders also hold state that is not in this repo
 for pair in \
   claude/settings.json:.claude/settings.json \
   config/opencode/plugins/tmux.js:.config/opencode/plugins/tmux.js;
