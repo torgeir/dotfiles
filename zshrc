@@ -90,10 +90,10 @@ done
 
 # prompt, the old oh-my-posh one in plain zsh
 #
-#   ~/path/to/dir  branch +1 ·2 ?1 ↑2 ↓1                     2.3s
+#   user ~/path/to/dir  branch +1 ·2 ?1 ↑2 ↓1                2.3s
 #   ❯ _                                              tooltip
 #
-# blue path, green branch, git counts like the emacs git-repos-status:
+# magenta user, blue path, green branch, git counts like the emacs git-repos-status:
 # +staged ·unstaged ?untracked ↑ahead ↓behind the upstream, only the
 # ones that aren't zero. yellow execution time when over a second. ❯ turns
 # red after a failing command, ssh user@host and job count go in front of it.
@@ -154,8 +154,8 @@ if [[ $TERM_PROGRAM != Apple_Terminal ]]; then
     fi
 
     # first line, with the execution time right aligned when it fits
-    local plain="$dir${ref:+ $ref$st }"
-    local line1="%F{blue}${dir//\%/%%}%f"
+    local plain="$USERNAME $dir${ref:+ $ref$st }"
+    local line1="%F{magenta}%n%f %F{blue}${dir//\%/%%}%f"
     [[ -n $ref ]] && line1+=" %F{green}${ref//\%/%%}%f$stc "
     local -i pad=$(( COLUMNS - 1 - ${(m)#plain} - ${#took} ))
     [[ -n $took ]] && (( pad > 0 )) && line1+="${(l:pad:: :)}%F{yellow}$took%f"
