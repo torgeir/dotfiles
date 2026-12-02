@@ -1,0 +1,13 @@
+# stops every running container, in podman and docker, whichever are installed
+local runtime found=
+for runtime in podman docker; do
+  command -v $runtime &> /dev/null || continue
+  found=1
+  local ids=($($runtime ps -q))
+  if (( ${#ids} )); then
+    $runtime stop $ids
+  else
+    echo "$runtime: no running containers"
+  fi
+done
+[[ -n $found ]] || echo "neither podman nor docker is installed"
