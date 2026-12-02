@@ -93,3 +93,24 @@ _fzf_complete_git() {
     )
   fi
 }
+
+# complete docker stop and docker rm, and the same for podman: lists the
+# containers, running ones for stop and all for rm, and inserts their names
+_fzf_complete_docker() {
+  local runtime=${${(z)1}[1]} all=
+  case "$1" in
+    "$runtime stop "*|"$runtime container stop "*) ;;
+    "$runtime rm "*|"$runtime container rm "*) all=-a ;;
+    *) return ;;
+  esac
+  _fzf_complete -m \
+      --header-lines=1 \
+      --preview "$runtime logs --tail 100 {1} 2>&1" \
+      --preview-window down,40% \
+      -- "$@" < <(
+    $runtime ps $all --format 'table {{.ID}}\t{{.Names}}\t{{.Status}}\t{{.Image}}'
+  )
+}
+_fzf_complete_docker_post() { awk '{print $2}' }
+_fzf_complete_podman() { _fzf_complete_docker "$@" }
+_fzf_complete_podman_post() { _fzf_complete_docker_post }
