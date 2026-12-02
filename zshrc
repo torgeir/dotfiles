@@ -35,11 +35,14 @@ folder=$(fzf-share 2> /dev/null)
 if [ -d "$folder" ]; then
    source "$folder"/completion.zsh
    source "$folder"/key-bindings.zsh
-fi
-
-# enable homebrew fzf keybinds, c-t etc
-if [[ -f "/opt/homebrew/bin/fzf" ]]; then
-  source <(fzf --zsh)
+else
+  # any other fzf, e.g. homebrew's or the one in docker-ai. fzf older than
+  # 0.48 has no --zsh, then there are no keybinds
+  fzf_bin=$(command -v fzf || echo /opt/homebrew/bin/fzf)
+  if [[ -x $fzf_bin ]] && fzf_zsh=$($fzf_bin --zsh 2> /dev/null); then
+    eval "$fzf_zsh"
+  fi
+  unset fzf_bin fzf_zsh
 fi
 
 # e.g. C-o describe-key-briefly <ret>
