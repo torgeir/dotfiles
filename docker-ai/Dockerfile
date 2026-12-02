@@ -44,6 +44,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     locales \                       
     && locale-gen nb_NO.UTF-8 \
     && ln -s /usr/bin/fdfind /usr/local/bin/fd \
+    && ln -s /usr/bin/batcat /usr/local/bin/bat \
     && mkdir -p /etc/apt/keyrings && \
       curl -fsSL https://raw.githubusercontent.com/eza-community/eza/main/deb.asc \
         | gpg --dearmor -o /etc/apt/keyrings/gierens.gpg && \
@@ -64,7 +65,8 @@ ENV LANG=C.UTF-8
 ENV LC_ALL=C.UTF-8
 
 # yq and fzf, downloaded at the same time. fzf is the latest release, ubuntu's
-# is too old for fzf --zsh
+# is too old for fzf --zsh. fzf-tmux isn't in the release archive, but c-t in
+# tmux runs it, as fzfrc sets FZF_TMUX_OPTS
 RUN arch=$(dpkg --print-architecture) \
     && { curl -fsSL "https://github.com/mikefarah/yq/releases/latest/download/yq_linux_$arch" -o /usr/local/bin/yq \
          && chmod +x /usr/local/bin/yq & } \
@@ -72,6 +74,8 @@ RUN arch=$(dpkg --print-architecture) \
     && version=$(curl -fsSL https://api.github.com/repos/junegunn/fzf/releases/latest | jq -r .tag_name) \
     && curl -fsSL "https://github.com/junegunn/fzf/releases/download/${version}/fzf-${version#v}-linux_$arch.tar.gz" \
       | tar -xz -C /usr/local/bin fzf \
+    && curl -fsSL "https://raw.githubusercontent.com/junegunn/fzf/${version}/bin/fzf-tmux" -o /usr/local/bin/fzf-tmux \
+    && chmod +x /usr/local/bin/fzf-tmux \
     && wait $yq
 
 # java
