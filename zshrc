@@ -265,6 +265,10 @@ fi
 # load zsh plugins
 # fzf-tab must come after compinit, but before plugins that wrap widgets
 export ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+# skip suggestions and highlighting on lines over 500 chars, so a huge paste
+# cannot make the plugins eat all memory
+export ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=500
+export ZSH_HIGHLIGHT_MAXLENGTH=500
 # fzf-tab wraps whatever <tab> is bound to when it loads. fzf's completion.zsh
 # already bound it to fzf-completion, which below falls back to fzf-tab: reset
 # it to plain completion first to avoid infinite recursion
