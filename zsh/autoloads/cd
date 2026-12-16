@@ -1,2 +1,7 @@
 # a smarter cd
-builtin cd "$@" && l && m
+# lists and marks the dir only in a terminal. eza without file arguments reads
+# file names from stdin when it isn't a terminal, so in scripts and tools with
+# an open pipe on stdin it waits forever
+builtin cd "$@" || return
+[[ -t 0 && -t 1 ]] || return 0
+l && m
