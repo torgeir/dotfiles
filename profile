@@ -20,6 +20,8 @@ case $(uname) in
     export WINEFSYNC=1
     # prevent lots of 98 priority winedbg processes
     export WINEDEBUG=-all
+    # don't let wine register file associations, nothing should open in wine
+    export WINEDLLOVERRIDES="winemenubuilder.exe=d"
 
     # To enable compatibility with high-resolution displays, set the following environment variables accordingly:
     # https://wiki.archlinux.org/title/DaVinci_Resolve
