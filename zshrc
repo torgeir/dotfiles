@@ -27,7 +27,7 @@ umask $DEFAULT_UMASK
 
 # make gpg from emacs prompt in shell (may need to open emacs from command line)
 # linux likes this.
-export GPG_TTY=$(tty)
+export GPG_TTY=$TTY
 
 # fzf keybinds (c-t, m-c, c-r) and ** completion
 # fzf-tab is loaded after these, after compinit, so it takes over <tab>
@@ -84,9 +84,9 @@ fpath=($HOME/.local/state/zsh/gradle-completion $fpath)
 
 # register autoloads
 fpath=($HOME/.zsh/autoloads $fpath)
-for f in $(ls $HOME/.zsh/autoloads); do
-  autoload $f
-done
+# by full path, so the stubs remember the dir and still load when the
+# functions are copied to a shell without this fpath
+autoload $HOME/.zsh/autoloads/*(N)
 
 # prompt, the old oh-my-posh one in plain zsh
 #
@@ -244,13 +244,17 @@ export HISTCONTROL=ignoreboth
 # allow bash style comments in interactive shells
 setopt interactivecomments
 
-# faster compinit
+# faster compinit, the full one with the security check only when the dump is
+# missing or over a day old
 autoload -Uz compinit
-if [ $(date +'%j') != $(date -r ${ZDOTDIR:-$HOME}/.zcompdump +'%j') ]; then
-  compinit
-else
+fresh=(${ZDOTDIR:-$HOME}/.zcompdump(N.mh-24))
+if (( $#fresh )); then
   compinit -C
+else
+  # compinit only rewrites an unchanged dump, touch it so the next day starts over
+  compinit && touch ${ZDOTDIR:-$HOME}/.zcompdump
 fi
+unset fresh
 
 # faster compdump
 {
