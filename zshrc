@@ -221,6 +221,7 @@ _git-co() { _git-checkout "$@" }
 _git-dft() { _git-diff "$@" }
 _git-dfp() { _git-diff "$@" }
 _git-lgp() { _git-log "$@" }
+_git-lgt() { _git-log "$@" }
 _git-lgd() { _git-log "$@" }
 _git-mb() { _git-merge-base "$@" }
 
