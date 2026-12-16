@@ -15,6 +15,13 @@ style = "Regular"
 [env]
 TERM = "xterm-256color"
 
+# file:// urls, before the file hint that would grab the path after file:
+[[hints.enabled]]
+command = "/etc/profiles/per-user/torgeir/bin/alacritty-open-url"
+post_processing = true
+regex = "file://[^\\s)>\\]]+"
+mouse.enabled = true
+
 # urls (must come first, first matching hint wins)
 [[hints.enabled]]
 command = "/etc/profiles/per-user/torgeir/bin/alacritty-open-url"
